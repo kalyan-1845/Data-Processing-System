@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Dropzone } from '@/ui/Dropzone';
 import { Button } from '@/ui/Button';
 import { useToast } from '@/ui/Toast';
@@ -17,6 +17,14 @@ export function OCR() {
   const [progress, setProgress] = useState<OcrProgress | null>(null);
   const [preview, setPreview] = useState<string | null>(null);
   const { showToast } = useToast();
+
+  useEffect(() => {
+    return () => {
+      if (preview) {
+        URL.revokeObjectURL(preview);
+      }
+    };
+  }, [preview]);
 
   const handleFilesChange = (newFiles: File[]) => {
     setFiles(newFiles);
@@ -123,6 +131,7 @@ export function OCR() {
           <OutputCard
             title="Extracted Neural Text"
             icon={ScanText}
+            copyText={text}
             content={
               text ? (
                 <div className="space-y-4">

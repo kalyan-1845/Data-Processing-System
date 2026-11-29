@@ -9,6 +9,7 @@ interface OutputCardProps {
   title: string;
   icon?: any;
   content: string | React.ReactNode;
+  copyText?: string;
   onDownload?: () => void;
   className?: string;
   empty?: boolean;
@@ -19,6 +20,7 @@ export function OutputCard({
   title,
   icon: Icon = FileText,
   content,
+  copyText,
   onDownload,
   className,
   empty,
@@ -27,8 +29,10 @@ export function OutputCard({
   const [copied, setCopied] = useState(false);
   const { showToast } = useToast();
 
+  const resolvedCopyText = typeof content === 'string' ? content : copyText;
+
   const handleCopy = async () => {
-    if (typeof content !== 'string') return;
+    if (!resolvedCopyText) return;
 
     const success = () => {
       setCopied(true);
@@ -38,16 +42,16 @@ export function OutputCard({
 
     if (navigator.clipboard && window.isSecureContext) {
       try {
-        await navigator.clipboard.writeText(content);
+        await navigator.clipboard.writeText(resolvedCopyText);
         success();
-      } catch (err) {
+      } catch {
         showToast('error', 'Failed to copy using clipboard API');
       }
     } else {
       // Fallback for non-secure contexts (HTTP)
       try {
         const textArea = document.createElement('textarea');
-        textArea.value = content;
+        textArea.value = resolvedCopyText;
         // Move outside screen to make it invisible
         textArea.style.position = 'absolute';
         textArea.style.left = '-999999px';
@@ -62,17 +66,17 @@ export function OutputCard({
         } else {
           showToast('error', 'Browser blocked copying');
         }
-      } catch (err) {
+      } catch {
         showToast('error', 'Failed to copy text');
       }
     }
   };
 
   const handleShare = () => {
-    if (navigator.share && typeof content === 'string') {
+    if (navigator.share && resolvedCopyText) {
       navigator.share({
         title: `DocuShrink - ${title}`,
-        text: content,
+        text: resolvedCopyText,
       }).catch(() => {});
     } else {
       showToast('info', 'Sharing is not supported on this browser');
@@ -144,10 +148,10 @@ export function OutputCard({
       </div>
 
       {/* Footer / Meta (Optional) */}
-      {!empty && typeof content === 'string' && (
+      {!empty && resolvedCopyText && (
         <div className="mt-8 pt-4 border-t border-slate-200/50 dark:border-white/5 flex items-center justify-between text-[10px] font-bold text-slate-400 dark:text-white/20 uppercase tracking-widest">
           <span>Processed by DocuShrink AI</span>
-          <span>{content.length} characters</span>
+          <span>{resolvedCopyText.length} characters</span>
         </div>
       )}
     </div>
